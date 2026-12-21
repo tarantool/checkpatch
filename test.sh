@@ -2,7 +2,9 @@
 
 set -u
 
-CHECKPATCH=./checkpatch.pl
+TOP="$(pwd)"
+CHECKPATCH="$TOP/checkpatch.pl"
+PATCHES="$TOP/patches"
 
 suite_status=0
 
@@ -10,15 +12,17 @@ suite_status=0
 # treat a git-tracked file as a patch. Feed the testing patches via stdin.
 #
 # @number - expected exit code
+# @string - working directory
 # @string - patch file
 # @string... - expected error types
 run_test() {
     expected_exit_code=$1
-    patch=$2
-    shift 2
+    workdir=$2
+    patch=$3
+    shift 3
 
-    cmd="$CHECKPATCH --show-types - < $patch"
-    test_output=$($CHECKPATCH --show-types - < "$patch" 2>&1)
+    cmd="$CHECKPATCH --show-types - < $patch (in $workdir)"
+    test_output=$(cd "$workdir" && $CHECKPATCH --show-types - < "$patch" 2>&1)
     rc=$?
     test_status="OK"
     if [ "$rc" -ne "$expected_exit_code" ]; then
@@ -34,10 +38,21 @@ run_test() {
     printf "%8s %s\n" "[$test_status]" "$cmd"
 }
 
-run_test 1 "patches/test1.patch" FUNCTION_WITHOUT_ARGS TEST_RESULT_FILE
-run_test 0 "patches/test2.patch"
-run_test 0 "patches/NO_DEPS_UPDATE-cmake-bump-libiconv-with-dependencies.yaml.patch"
-run_test 0 "patches/NO_DEPS_UPDATE-cmake-bump-libiconv-with-tag.patch"
-run_test 1 "patches/NO_DEPS_UPDATE-cmake-bump-libiconv-wo-tag.patch" NO_DEPS_UPDATE
+PATCH_DEPS="$PATCHES/NO_DEPS_UPDATE-cmake-bump-libiconv-with-dependencies.yaml.patch"
+PATCH_TAG="$PATCHES/NO_DEPS_UPDATE-cmake-bump-libiconv-with-tag.patch"
+PATCH_NO_TAG="$PATCHES/NO_DEPS_UPDATE-cmake-bump-libiconv-wo-tag.patch"
+
+tmpdir=$(mktemp -d)
+trap 'rm -rf "$tmpdir"' EXIT
+mkdir -p "$tmpdir/extra"
+: > "$tmpdir/extra/dependencies.yaml"
+
+run_test 1 "$TOP" "$PATCHES/test1.patch" FUNCTION_WITHOUT_ARGS TEST_RESULT_FILE
+run_test 0 "$TOP" "$PATCHES/test2.patch"
+run_test 0 "$tmpdir" "$PATCH_DEPS"
+run_test 0 "$tmpdir" "$PATCH_TAG"
+run_test 1 "$tmpdir" "$PATCH_NO_TAG" NO_DEPS_UPDATE
+rm "$tmpdir/extra/dependencies.yaml"
+run_test 0 "$tmpdir" "$PATCH_NO_TAG"
 
 exit $suite_status

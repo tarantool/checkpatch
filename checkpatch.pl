@@ -44,6 +44,7 @@ my $show_types = 0;
 my $list_types = 0;
 my $gitroot = $ENV{'GIT_DIR'};
 $gitroot = ".git" if !defined($gitroot);
+my $repo_root = '.';
 my %debug;
 my %use_type = ();
 my @use = ();
@@ -931,7 +932,7 @@ if ($git && $gitroot) {
 	# root. Calculate its parent directory -- the repository root.
 	#
 	# TODO: Should we handle a bare git repository somehow?
-	my $repo_root = dirname(abs_path($gitroot));
+	$repo_root = dirname(abs_path($gitroot));
 
 	if (open(my $gitattributes, '<', catfile($repo_root, ".gitattributes"))) {
 		my @acc = ();
@@ -2774,7 +2775,8 @@ sub process {
 		if ($realfile =~ /^(?:static-build\/)?test\/.*\//) {
 			$has_test = 1;
 		}
-		if ($realfile =~ /^(?:third_party|cmake|CMakeLists\.txt)\//) {
+		if ($realfile =~ /^(?:third_party|cmake|CMakeLists\.txt)\// &&
+		    -e catfile($repo_root, "extra/dependencies.yaml")) {
 			$need_deps_update = 1;
 		}
 		if ($realfile =~ /^extra\/dependencies\.yaml/) {

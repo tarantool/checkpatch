@@ -771,7 +771,8 @@ Others
     project.  If it does introduce a new build dependency or updates the version
     of an existing build dependency, please update extra/dependencies.yaml
     accordingly, otherwise add NO_DEPS_UPDATE to the commit log to suppress
-    this warning.
+    this warning.  The check is skipped if the repository has no
+    extra/dependencies.yaml file.
 
   **NOT_UNIFIED_DIFF**
     The patch file does not appear to be in unified-diff format.  Please
