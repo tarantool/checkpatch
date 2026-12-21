@@ -1,13 +1,12 @@
-commit 55bcf9bba4d23e46fd53f1c507dc1e025998d7ad
-Author: Sergey Bronnikov <sergeyb@tarantool.org>
-Date:   Fri Sep 2 11:07:34 2022 +0300
+From 55bcf9bba4d23e46fd53f1c507dc1e025998d7ad Mon Sep 17 00:00:00 2001
+From: Sergey Bronnikov <sergeyb@tarantool.org>
+Date: Fri, 2 Sep 2022 11:07:34 +0300
+Subject: [PATCH] test: remove result file
 
-    test: remove result file
-    
-    NO_CHANGELOG=internal
-    NO_DOC=internal
-    NO_TEST=internal
-
+NO_CHANGELOG=internal
+NO_DOC=internal
+NO_TEST=internal
+---
 diff --git a/test/unit/random.result b/test/unit/random.result
 deleted file mode 100644
 index 43ffcfd6ff..0000000000
