@@ -1,0 +1,47 @@
+From 1111111111111111111111111111111111111111 Mon Sep 17 00:00:00 2001
+From: Test Author <test@tarantool.org>
+Date: Tue, 5 Aug 2025 12:00:00 +0300
+Subject: [PATCH] box: add a function returning a struct
+
+NO_CHANGELOG=internal
+NO_DOC=internal
+NO_TEST=internal
+---
+diff --git a/src/box/memcs_skip_metadata.h b/src/box/memcs_skip_metadata.h
+index 1111111111..2222222222 100644
+--- a/src/box/memcs_skip_metadata.h
++++ b/src/box/memcs_skip_metadata.h
+@@ -3 +3,15 @@
+ struct memcs_skip_metadata_schema;
++
++/** Skip block metadata. */
++struct memcs_skip_block {
++	/** Block value. */
++	int value;
++	/** Block count. */
++	int count;
++};
++
++/** Merge two skip blocks. */
++struct memcs_skip_block
++memcs_skip_block_merge(struct memcs_skip_metadata_schema *schema,
++		       struct memcs_skip_block *a,
++		       struct memcs_skip_block *b);
+diff --git a/src/box/memcs_skip_metadata.c b/src/box/memcs_skip_metadata.c
+index 3333333333..4444444444 100644
+--- a/src/box/memcs_skip_metadata.c
++++ b/src/box/memcs_skip_metadata.c
+@@ -1 +1,13 @@
+ #include "memcs_skip_metadata.h"
++
++struct memcs_skip_block
++memcs_skip_block_merge(struct memcs_skip_metadata_schema *schema,
++		       struct memcs_skip_block *a,
++		       struct memcs_skip_block *b)
++{
++	(void)schema;
++	struct memcs_skip_block res = *a;
++	res.value += b->value;
++	res.count += b->count;
++	return res;
++}

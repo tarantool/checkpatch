@@ -41,6 +41,10 @@ run_test() {
 PATCH_DEPS="$PATCHES/NO_DEPS_UPDATE-cmake-bump-libiconv-with-dependencies.yaml.patch"
 PATCH_TAG="$PATCHES/NO_DEPS_UPDATE-cmake-bump-libiconv-with-tag.patch"
 PATCH_NO_TAG="$PATCHES/NO_DEPS_UPDATE-cmake-bump-libiconv-wo-tag.patch"
+PATCH_FUNC="$PATCHES/UNCOMMENTED_DEFINITION-func-returning-struct.patch"
+PATCH_STRUCT="$PATCHES/UNCOMMENTED_DEFINITION-struct-without-comment.patch"
+PATCH_STRUCT_BRACE="$PATCHES/UNCOMMENTED_DEFINITION-struct-next-line.patch"
+PATCH_STRUCT_BASE="$PATCHES/UNCOMMENTED_DEFINITION-struct-inheritance.patch"
 
 tmpdir=$(mktemp -d)
 trap 'rm -rf "$tmpdir"' EXIT
@@ -54,5 +58,9 @@ run_test 0 "$tmpdir" "$PATCH_TAG"
 run_test 1 "$tmpdir" "$PATCH_NO_TAG" NO_DEPS_UPDATE
 rm "$tmpdir/extra/dependencies.yaml"
 run_test 0 "$tmpdir" "$PATCH_NO_TAG"
+run_test 0 "$TOP" "$PATCH_FUNC"
+run_test 1 "$TOP" "$PATCH_STRUCT" UNCOMMENTED_DEFINITION
+run_test 1 "$TOP" "$PATCH_STRUCT_BRACE" UNCOMMENTED_DEFINITION
+run_test 1 "$TOP" "$PATCH_STRUCT_BASE" UNCOMMENTED_DEFINITION
 
 exit $suite_status

@@ -1580,13 +1580,26 @@ sub ctx_statement_level {
 sub ctx_locate_comment {
 	my ($first_line, $end_line) = @_;
 
+	# Skip C++ templates and typedefs. Look past deleted lines without
+	# treating a comment on a deleted line as part of the definition.
+	my $prev = $end_line - 1;
+	for (; $prev >= $first_line; $prev--) {
+		next if ($lines[$prev - 1] =~ /^-/);
+		last if ($lines[$prev - 1] !~ /(?:,|>|^.\s*typedef)\s*$/);
+		$end_line = $prev;
+	}
+
 	# If c99 comment on the current line, or the line before or after
 	my ($current_comment) = ($rawlines[$end_line - 1] =~ m@^\+.*(//.*$)@);
 	return $current_comment if (defined $current_comment);
-	($current_comment) = ($rawlines[$end_line - 2] =~ m@^[\+ ].*(//.*$)@);
-	return $current_comment if (defined $current_comment);
-	($current_comment) = ($rawlines[$end_line] =~ m@^[\+ ].*(//.*$)@);
-	return $current_comment if (defined $current_comment);
+	if ($prev >= $first_line) {
+		($current_comment) = ($rawlines[$prev - 1] =~ m@^[\+ ].*(//.*$)@);
+		return $current_comment if (defined $current_comment);
+	}
+	if (defined $rawlines[$end_line]) {
+		($current_comment) = ($rawlines[$end_line] =~ m@^[\+ ].*(//.*$)@);
+		return $current_comment if (defined $current_comment);
+	}
 
 	# Catch a comment on the end of the line itself.
 	($current_comment) = ($rawlines[$end_line - 1] =~ m@.*(/\*.*\*/)\s*(?:\\\s*)?$@);
@@ -2188,7 +2201,7 @@ sub process {
 			# edge is a close comment then we must be in a comment
 			# at context start.
 			my $edge;
-			my $cnt = $realcnt;
+			my $cnt = $realcnt - 1;
 			for (my $ln = $linenr + 1; $cnt > 0; $ln++) {
 				next if (defined $rawlines[$ln - 1] &&
 					 $rawlines[$ln - 1] =~ /^-/);
@@ -2208,7 +2221,7 @@ sub process {
 			# Guestimate if this is a continuing comment.  If this
 			# is the start of a diff block and this line starts
 			# ' *' then it is very likely a comment.
-			if (!defined $edge &&
+			if (!defined $edge && defined $rawlines[$linenr] &&
 			    $rawlines[$linenr] =~ m@^.\s*(?:\*\*+| \*)(?:\s|$)@)
 			{
 				$in_comment = 1;
@@ -2268,6 +2281,7 @@ sub process {
 			}
 			annotate_reset();
 			$prev_values = 'E';
+			($stashline, $stashrawline, $stashindent) = ('', '', 0);
 
 			%suppress_whiletrailers = ();
 			$suppress_statement = 0;
@@ -4817,10 +4831,6 @@ sub process {
 					$check_comment_line -= 1;
 				}
 			}
-			# Skip C++ template and typedef
-			while ($check_comment_line >= 2 && $lines[$check_comment_line - 2] =~ /(?:^-|(?:,|>|^.\s*typedef)\s*$)/) {
-				$check_comment_line -= 1;
-			}
 			my $func_body_size;
 			if ($is_func && defined($stat)) {
 				my $cnt = statement_rawlines($stat);
@@ -4858,12 +4868,12 @@ sub process {
 					$check_comment_ignore{$check_comment_ident} = 1;
 				}
 			}
-		} elsif ($line =~ /^\+\s*struct\s+(?:$Modifier\s+)*($Ident)\s*(?:{\s*)?$/) {
-			# Skip C++ template
-			while ($check_comment_line >= 2 && $lines[$check_comment_line - 2] =~ /(?:^-|(?:,|>|^.\s*typedef)\s*$)/) {
-				$check_comment_line -= 1;
-			}
-			# struct
+		} elsif ($line !~ /\\\s*$/ && ($stat // $line) =~ /
+			^\+\s*struct[\s$;]+(?:$Modifier[\s$;]+)*($Ident)
+			[\s$;]*(?:\{|:(?!:))
+		/x) {
+			# A struct name alone may be a return type. Look for the
+			# opening brace or a C++ base clause in the full statement.
 			$check_comment_ident = $1;
 			$check_comment = $check_comment_ident !~ /^$Attribute$/ && !defined($context_function);
 		}
